@@ -1,6 +1,33 @@
 #!/bin/sh
 
 # Linux／WSL向けに、このリポジトリの設定を安全にリンクします。
+# sourceや.で読み込むと対話シェルの設定や終了状態に影響するため、直接実行のみ許可します。
+is_sourced=false
+if [ -n "${BASH_VERSION:-}" ]; then
+    if [ "${BASH_SOURCE:-}" != "$0" ]; then
+        is_sourced=true
+    fi
+elif [ -n "${ZSH_VERSION:-}" ]; then
+    case ${ZSH_EVAL_CONTEXT:-} in
+        *:file|*:file:*)
+            is_sourced=true
+            ;;
+    esac
+else
+    case ${0##*/} in
+        sh|-sh|dash|-dash|ash|-ash|ksh|-ksh)
+            is_sourced=true
+            ;;
+    esac
+fi
+
+if [ "$is_sourced" = true ]; then
+    unset is_sourced
+    printf '%s\n' "sourceではなく、./install.sh として実行してください。" >&2
+    return 2
+fi
+unset is_sourced
+
 set -eu
 
 repo_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
